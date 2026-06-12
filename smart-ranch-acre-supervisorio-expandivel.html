@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Ranch Acre | SENAI HUB</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#020617;
+      --panel:rgba(3, 12, 30, .84);
+      --panel2:rgba(8, 20, 42, .76);
+      --line:rgba(103,232,249,.26);
+      --cyan:#67e8f9;
+      --blue:#38bdf8;
+      --green:#6ee7b7;
+      --lime:#bef264;
+      --orange:#fb923c;
+      --red:#fca5a5;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --shadow:0 28px 80px rgba(8,145,178,.18);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{
+      min-height:100vh;
+      font-family:Inter,Arial,Helvetica,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 18% 10%,rgba(14,165,233,.25),transparent 28%),
+        radial-gradient(circle at 88% 18%,rgba(34,197,94,.17),transparent 28%),
+        radial-gradient(circle at 50% 100%,rgba(251,146,60,.12),transparent 35%),
+        #020617;
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background-image:
+        linear-gradient(rgba(103,232,249,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(103,232,249,.07) 1px, transparent 1px);
+      background-size:38px 38px;
+      mask-image:linear-gradient(to bottom,rgba(0,0,0,.85),transparent 90%);
+      z-index:-2;
+    }
+
+    body::after{
+      content:"";
+      position:fixed;
+      inset:-20%;
+      background:conic-gradient(from 180deg at 50% 50%, transparent, rgba(103,232,249,.06), transparent, rgba(110,231,183,.05), transparent);
+      animation:spin 18s linear infinite;
+      z-index:-3;
+    }
+
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 rgba(103,232,249,0)}50%{box-shadow:0 0 35px rgba(103,232,249,.32)}}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+    @keyframes moveDot{to{left:100%}}
+    @keyframes dash{to{stroke-dashoffset:-28}}
+
+    .app{width:min(1540px,100%);margin:auto;padding:18px}
+
+    .glass,.card,.panel{
+      border:1px solid var(--line);
+      background:linear-gradient(135deg,rgba(8,20,42,.82),rgba(2,6,23,.72));
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(16px);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .glass::before,.card::before,.panel::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(90deg, transparent, rgba(103,232,249,.07), transparent);
+      transform:translateX(-100%);
+      animation:scan 6s ease-in-out infinite;
+      pointer-events:none;
+    }
+
+    header{
+      padding:24px;
+      margin-bottom:16px;
+    }
+
+    .hero{
+      display:grid;
+      grid-template-columns:minmax(0,1.25fr) minmax(340px,.75fr);
+      gap:22px;
+      align-items:stretch;
+    }
+
+    .brandline{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      color:var(--cyan);
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.22em;
+      font-weight:900;
+      margin-bottom:12px;
+    }
+
+    .logo-dot{
+      width:12px;height:12px;border-radius:50%;
+      background:var(--green);
+      box-shadow:0 0 22px var(--green);
+      animation:pulseGlow 1.8s ease-in-out infinite;
+    }
+
+    h1{
+      font-size:clamp(36px,6vw,78px);
+      line-height:.88;
+      letter-spacing:-.06em;
+      text-transform:uppercase;
+      margin-bottom:14px;
+      background:linear-gradient(90deg,#fff,#67e8f9,#6ee7b7);
+      -webkit-background-clip:text;
+      color:transparent;
+    }
+
+    .subtitle{
+      color:#cbd5e1;
+      max-width:880px;
+      line-height:1.65;
+      font-size:16px;
+    }
+
+    .hero-actions{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:18px;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      border-radius:16px;
+      padding:13px 16px;
+      text-decoration:none;
+      color:white;
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      font-size:12px;
+      border:1px solid rgba(103,232,249,.28);
+      background:linear-gradient(90deg,rgba(14,165,233,.9),rgba(34,197,94,.88));
+      cursor:pointer;
+    }
+
+    .btn.secondary{background:rgba(103,232,249,.08)}
+
+    .live-panel{
+      padding:18px;
+      min-height:235px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+
+    .live-ring{
+      width:150px;
+      height:150px;
+      border-radius:50%;
+      margin:auto;
+      display:grid;
+      place-items:center;
+      position:relative;
+      background:
+        radial-gradient(circle, rgba(103,232,249,.08) 38%, transparent 39%),
+        conic-gradient(var(--cyan) 0 74%, rgba(103,232,249,.12) 74% 100%);
+      animation:float 3s ease-in-out infinite;
+    }
+
+    .live-ring::before{
+      content:"";
+      position:absolute;
+      inset:13px;
+      border-radius:50%;
+      background:#020617;
+      border:1px solid rgba(103,232,249,.25);
+    }
+
+    .live-ring div{position:relative;z-index:2;text-align:center}
+    .live-ring strong{display:block;font-size:34px;line-height:1}
+    .live-ring span{display:block;color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.12em;margin-top:5px;font-weight:900}
+
+    .top-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+      margin-top:16px;
+    }
+
+    .stat{
+      padding:15px;
+      border-radius:22px;
+      border:1px solid rgba(103,232,249,.18);
+      background:rgba(2,6,23,.56);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .stat span{display:block;color:#9bdcf2;font-size:11px;text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px;font-weight:800}
+    .stat strong{font-size:20px;color:white;word-break:break-word}
+
+    .layout{
+      display:grid;
+      grid-template-columns:330px 1fr 310px;
+      gap:16px;
+    }
+
+    .stack{display:flex;flex-direction:column;gap:16px}
+    .card,.panel{padding:18px;border-radius:24px}
+
+    .title{
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:.18em;
+      color:#fff;
+      font-weight:950;
+      margin-bottom:14px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+
+    .chip{
+      border:1px solid rgba(110,231,183,.25);
+      color:var(--green);
+      background:rgba(16,185,129,.08);
+      border-radius:999px;
+      padding:5px 9px;
+      font-size:10px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      font-weight:900;
+      white-space:nowrap;
+    }
+
+    .metric-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+    .metric small{display:block;color:#9bdcf2;text-transform:uppercase;letter-spacing:.15em;font-size:11px;margin-bottom:8px;font-weight:800}
+    .metric strong{font-size:42px;line-height:1;color:white}
+    .unit{color:#a7c6d8;font-size:15px;margin-left:2px}
+
+    .icon{
+      width:48px;height:48px;
+      border-radius:16px;
+      border:1px solid rgba(103,232,249,.28);
+      background:rgba(103,232,249,.09);
+      display:grid;
+      place-items:center;
+      font-size:24px;
+      box-shadow:0 0 30px rgba(103,232,249,.12);
+    }
+
+    .help{color:var(--green);font-size:13px;font-weight:800;margin-top:10px;line-height:1.45}
+
+    .bar-label{display:flex;justify-content:space-between;color:#cbd5e1;text-transform:uppercase;letter-spacing:.08em;font-size:12px;margin-bottom:8px;font-weight:800}
+    .bar{height:14px;background:#111827;border-radius:999px;overflow:hidden;margin-bottom:16px;border:1px solid rgba(103,232,249,.12)}
+    .bar div{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#0891b2,#67e8f9);box-shadow:0 0 18px rgba(103,232,249,.55);transition:.45s}
+    .bar.green div{background:linear-gradient(90deg,#16a34a,#bef264);box-shadow:0 0 18px rgba(190,242,100,.38)}
+
+    .screen-panel{
+      padding:18px;
+      min-height:555px;
+    }
+
+    .pwa-frame{
+      display:grid;
+      grid-template-columns:205px 1fr 150px;
+      gap:12px;
+      min-height:495px;
+      border:1px solid rgba(103,232,249,.24);
+      border-radius:22px;
+      padding:12px;
+      background:linear-gradient(180deg,rgba(3,7,18,.72),rgba(8,20,42,.5));
+      position:relative;
+      overflow:hidden;
+    }
+
+    .pwa-frame::after{
+      content:"";
+      position:absolute;
+      inset:8px;
+      border:1px solid rgba(103,232,249,.12);
+      border-radius:18px;
+      pointer-events:none;
+    }
+
+    .telemetry-side,.signal-side{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      position:relative;
+      z-index:2;
+    }
+
+    .mini-panel{
+      border:1px solid rgba(103,232,249,.22);
+      border-radius:14px;
+      background:rgba(2,6,23,.7);
+      padding:12px;
+    }
+
+    .mini-title{
+      color:#e0f2fe;
+      text-transform:uppercase;
+      letter-spacing:.13em;
+      font-size:12px;
+      font-weight:950;
+      margin-bottom:10px;
+    }
+
+    .tele-row{
+      display:flex;
+      justify-content:space-between;
+      color:#cbd5e1;
+      font-size:12px;
+      margin:8px 0;
+      gap:8px;
+    }
+
+    .tele-row strong{color:white}
+
+    .map-stage{
+      min-height:100%;
+      border:1px solid rgba(103,232,249,.22);
+      border-radius:16px;
+      position:relative;
+      overflow:hidden;
+      background:
+        linear-gradient(30deg,rgba(2,6,23,.24),rgba(2,6,23,.1)),
+        radial-gradient(circle at 22% 62%,rgba(8,145,178,.18),transparent 18%),
+        radial-gradient(circle at 70% 28%,rgba(22,163,74,.22),transparent 22%),
+        url("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/12/2175/1277");
+      background-size:cover;
+      background-position:center;
+      min-height:468px;
+    }
+
+    .map-stage::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(rgba(103,232,249,.06) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(103,232,249,.06) 1px,transparent 1px),
+        radial-gradient(circle at 50% 45%,transparent 0 42%,rgba(2,6,23,.68) 100%);
+      background-size:28px 28px,28px 28px,100% 100%;
+      pointer-events:none;
+    }
+
+    .map-title{
+      position:absolute;
+      top:14px;
+      left:14px;
+      right:14px;
+      z-index:4;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      pointer-events:none;
+    }
+
+    .map-title span{
+      background:rgba(2,6,23,.78);
+      border:1px solid rgba(103,232,249,.22);
+      color:#dff9ff;
+      border-radius:12px;
+      padding:8px 10px;
+      text-transform:uppercase;
+      letter-spacing:.1em;
+      font-size:11px;
+      font-weight:950;
+    }
+
+    .remote-node,.gateway-node{
+      position:absolute;
+      z-index:5;
+      width:96px;height:96px;
+      border-radius:50%;
+      display:grid;
+      place-items:center;
+      text-align:center;
+      border:2px solid;
+      background:rgba(2,6,23,.78);
+      box-shadow:0 0 28px rgba(103,232,249,.5);
+    }
+
+    .remote-node{left:12%;bottom:25%;border-color:#38bdf8;color:#bae6fd}
+    .gateway-node{right:10%;top:20%;border-color:#6ee7b7;color:#bbf7d0;box-shadow:0 0 28px rgba(110,231,183,.5)}
+
+    .node-icon{font-size:28px;margin-bottom:3px}
+    .node-label{
+      position:absolute;
+      top:102%;
+      width:145px;
+      left:50%;
+      transform:translateX(-50%);
+      color:white;
+      text-transform:uppercase;
+      letter-spacing:.09em;
+      font-size:12px;
+      font-weight:950;
+      text-shadow:0 2px 8px #000;
+    }
+
+    .signal-svg{
+      position:absolute;
+      inset:0;
+      z-index:3;
+      pointer-events:none;
+    }
+
+    .signal-svg path{
+      stroke:#86efac;
+      stroke-width:3;
+      stroke-dasharray:10 8;
+      stroke-linecap:round;
+      fill:none;
+      filter:drop-shadow(0 0 6px rgba(134,239,172,.9));
+      animation:dash 1.4s linear infinite;
+    }
+
+    .map-callout{
+      position:absolute;
+      left:50%;
+      top:44%;
+      transform:translate(-50%,-50%) rotate(-13deg);
+      z-index:6;
+      background:rgba(2,6,23,.72);
+      border:1px solid rgba(134,239,172,.26);
+      border-radius:12px;
+      padding:10px 12px;
+      text-align:center;
+      text-transform:uppercase;
+      font-size:13px;
+      font-weight:950;
+      color:#eafff3;
+      line-height:1.25;
+      text-shadow:0 2px 8px #000;
+    }
+
+
+    .real-map-stage{
+      background:#020617;
+    }
+
+    .real-map-frame{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      border:0;
+      filter:saturate(1.15) contrast(1.08) brightness(.72);
+      z-index:1;
+    }
+
+    .real-map-stage::before{
+      z-index:2;
+      background:
+        linear-gradient(rgba(103,232,249,.05) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(103,232,249,.05) 1px,transparent 1px),
+        radial-gradient(circle at 50% 45%,transparent 0 58%,rgba(2,6,23,.74) 100%);
+      background-size:28px 28px,28px 28px,100% 100%;
+    }
+
+    .map-overlay-network{
+      position:absolute;
+      inset:0;
+      z-index:4;
+      pointer-events:none;
+    }
+
+    .real-remote{left:16%;bottom:23%}
+    .real-gateway{right:14%;top:18%}
+    .real-signal{z-index:4}
+
+    .map-open{
+      position:absolute;
+      right:16px;
+      bottom:16px;
+      z-index:7;
+      border:1px solid rgba(103,232,249,.35);
+      background:linear-gradient(90deg,rgba(14,165,233,.9),rgba(34,197,94,.9));
+      color:white;
+      padding:11px 14px;
+      border-radius:14px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      font-size:12px;
+      font-weight:950;
+      text-decoration:none;
+      box-shadow:0 12px 26px rgba(0,0,0,.25);
+    }
+
+    .spark{
+      height:78px;
+      display:flex;
+      align-items:end;
+      gap:5px;
+    }
+
+    .spark i{
+      display:block;
+      flex:1;
+      border-radius:7px 7px 0 0;
+      background:linear-gradient(to top,#0284c7,#67e8f9);
+      box-shadow:0 0 14px rgba(103,232,249,.28);
+    }
+
+    .spark.green i{background:linear-gradient(to top,#15803d,#bef264)}
+
+    .status-big{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:76px;
+      color:#86efac;
+      font-weight:950;
+      font-size:20px;
+      gap:8px;
+    }
+
+    .location-card{border-color:rgba(251,146,60,.35);background:linear-gradient(135deg,rgba(251,146,60,.12),rgba(2,6,23,.7))}
+    .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .info{padding:12px;border-radius:16px;background:rgba(2,6,23,.58);border:1px solid rgba(255,255,255,.07)}
+    .info span{display:block;color:#9bdcf2;font-size:10px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:5px;font-weight:900}
+    .info strong{font-size:14px;color:white;word-break:break-word}
+
+    .alert{
+      padding:16px;
+      border-radius:20px;
+      border:1px solid rgba(16,185,129,.35);
+      background:rgba(16,185,129,.12);
+      color:#bbf7d0;
+      font-weight:950;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      font-size:13px;
+    }
+    .alert p{margin-top:8px;color:#cbd5e1;text-transform:none;letter-spacing:0;font-weight:400;line-height:1.45}
+    .alert.warn{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.12);color:#fcd34d}
+    .alert.danger{border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.12);color:#fca5a5}
+
+    .chart-box{height:245px}
+
+    table{width:100%;min-width:760px;border-collapse:collapse}
+    th,td{padding:13px 14px;text-align:left;border-bottom:1px solid rgba(103,232,249,.12);font-size:14px}
+    th{background:rgba(103,232,249,.08);color:#a5f3fc;font-size:12px;text-transform:uppercase;letter-spacing:.09em}
+    td:first-child{color:#7dd3fc;font-weight:950}
+    .table-scroll{overflow-x:auto;border-radius:18px}
+
+    .mini-bars{height:90px;display:flex;align-items:end;gap:6px;margin-top:12px}
+    .mini-bars i{display:block;flex:1;border-radius:8px 8px 0 0;background:linear-gradient(to top,var(--blue),var(--cyan));box-shadow:0 0 14px rgba(103,232,249,.28)}
+
+
+    .expandable{
+      cursor:pointer;
+      transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+
+    .expandable:hover{
+      transform:translateY(-4px);
+      box-shadow:0 30px 80px rgba(8,145,178,.24);
+      border-color:rgba(103,232,249,.42);
+    }
+
+    .expand-hint{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-size:10px;
+      color:#9bdcf2;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      font-weight:900;
+      padding:5px 9px;
+      border-radius:999px;
+      background:rgba(103,232,249,.08);
+      border:1px solid rgba(103,232,249,.18);
+      white-space:nowrap;
+    }
+
+    .expand-modal{
+      position:fixed;
+      inset:0;
+      background:rgba(2,6,23,.72);
+      backdrop-filter:blur(10px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:9999;
+      padding:18px;
+    }
+
+    .expand-modal.active{
+      display:flex;
+    }
+
+    .expand-dialog{
+      width:min(1100px,96vw);
+      max-height:90vh;
+      overflow:auto;
+      border:1px solid rgba(103,232,249,.28);
+      border-radius:28px;
+      background:linear-gradient(135deg,rgba(8,20,42,.96),rgba(2,6,23,.94));
+      box-shadow:0 30px 100px rgba(0,0,0,.45);
+      position:relative;
+      padding:22px;
+    }
+
+    .expand-toolbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:16px;
+      position:sticky;
+      top:0;
+      background:linear-gradient(135deg,rgba(8,20,42,.96),rgba(2,6,23,.94));
+      padding-bottom:10px;
+      z-index:2;
+    }
+
+    .expand-toolbar h3{
+      color:#fff;
+      font-size:18px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+
+    .expand-close{
+      border:1px solid rgba(103,232,249,.28);
+      background:rgba(103,232,249,.08);
+      color:#fff;
+      border-radius:14px;
+      padding:10px 14px;
+      font-size:12px;
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      cursor:pointer;
+    }
+
+    .expand-content{
+      transform-origin:top center;
+      min-height:120px;
+    }
+
+    .expand-content .chart-box{
+      height:420px !important;
+    }
+
+    .expand-content .screen-panel{
+      min-height:auto;
+    }
+
+    .expand-content .pwa-frame{
+      min-height:620px;
+    }
+
+    .expand-content table{
+      min-width:100%;
+    }
+
+    @media(max-width:760px){
+      .expand-dialog{
+        width:100%;
+        max-height:92vh;
+        padding:16px;
+        border-radius:22px;
+      }
+      .expand-toolbar{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+    }
+
+    footer{
+      margin-top:16px;
+      text-align:center;
+      border:1px solid var(--line);
+      background:rgba(2,6,23,.7);
+      border-radius:18px;
+      padding:15px;
+      color:#94a3b8;
+      text-transform:uppercase;
+      letter-spacing:.13em;
+      font-size:12px;
+    }
+
+    @media(max-width:1280px){
+      .layout{grid-template-columns:1fr}
+      .pwa-frame{grid-template-columns:210px 1fr 160px}
+      .right{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+    }
+
+    @media(max-width:980px){
+      .hero{grid-template-columns:1fr}
+      .top-grid{grid-template-columns:repeat(2,1fr)}
+      .pwa-frame{grid-template-columns:1fr}
+      .map-stage{min-height:420px}
+      .telemetry-side,.signal-side{display:grid;grid-template-columns:repeat(2,1fr)}
+    }
+
+    @media(max-width:760px){
+      .app{padding:12px}
+      header,.card,.panel{border-radius:20px;padding:16px}
+      .top-grid,.info-grid,.right,.telemetry-side,.signal-side{grid-template-columns:1fr}
+      h1{font-size:40px}
+      .subtitle{font-size:14px}
+      .metric strong{font-size:36px}
+      .chart-box{height:220px}
+      .live-ring{width:130px;height:130px}
+      .hero-actions{display:grid}
+      .btn{width:100%}
+      .remote-node{left:8%;bottom:22%}
+      .gateway-node{right:7%;top:25%}
+      .map-callout{font-size:11px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="glass">
+      <div class="hero">
+        <div>
+          <div class="brandline"><span class="logo-dot"></span> SENAI HUB • Smart Ranch Acre • Agropecuária inteligente</div>
+          <h1>Centro de Monitoramento Rural</h1>
+          <p class="subtitle">
+            Sistema IoT com ESP32 LoRa, Gateway Wi‑Fi, Firebase e dashboard responsivo para demonstrar o monitoramento de bebedouro, cocho de ração, bateria, sinal LoRa e localização manual cadastrada.
+          </p>
+          <div class="hero-actions">
+            <a class="btn" id="mapsLink" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a>
+            <a class="btn secondary" id="firebaseLink" target="_blank" rel="noopener">🔥 Ver Firebase JSON</a>
+          </div>
+        </div>
+
+        <div class="live-panel glass">
+          <div class="live-ring">
+            <div>
+              <strong id="livePercent">--%</strong>
+              <span>Água</span>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:10px">
+            <div class="brandline" style="justify-content:center;margin-bottom:4px">Gateway Online</div>
+            <p style="color:#cbd5e1;font-size:13px" id="lastPacket">Aguardando pacote do campo</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-grid">
+        <div class="stat"><span>Firebase</span><strong id="fbStatus">Conectando...</strong></div>
+        <div class="stat"><span>Nó atual</span><strong id="topNode">NODE-01</strong></div>
+        <div class="stat"><span>Gateway IP</span><strong id="topIp">--</strong></div>
+        <div class="stat"><span>Atualização</span><strong id="topUpdate">--</strong></div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="stack">
+        <section class="panel expandable">
+          <div class="title">Telemetria <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip">Campo</span><span class="expand-hint">🔍 Clique para ampliar</span></span></div>
+          <div class="tele-row"><span>Nível da bateria</span><strong><span id="teleBattery">--</span>%</strong></div>
+          <div class="tele-row"><span>Temp. do ar</span><strong><span id="teleTemp">--</span>°C</strong></div>
+          <div class="tele-row"><span>Umidade</span><strong>72%</strong></div>
+          <div class="tele-row"><span>Sinal RSSI</span><strong><span id="teleRssi">--</span> dBm</strong></div>
+        </section>
+
+        <section class="panel expandable">
+          <div class="title">Níveis de água <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="bar-label"><span>Nível da água</span><span id="waterLabel">--%</span></div>
+          <div class="bar"><div id="waterBar"></div></div>
+        </section>
+
+        <section class="panel expandable">
+          <div class="title">Níveis de ração <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="bar-label"><span>Nível da ração</span><span id="feedLabel">--%</span></div>
+          <div class="bar green"><div id="feedBar"></div></div>
+        </section>
+
+        <div class="alert" id="alertBox">
+          Aguardando dados
+          <p>Quando o Gateway enviar ao Firebase, os indicadores serão atualizados automaticamente.</p>
+        </div>
+      </aside>
+
+      <section class="stack">
+        <section class="screen-panel glass expandable">
+          <div class="title">Painel do aplicativo web progressivo <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip">Mapa operacional</span><span class="expand-hint">🔍 Clique para ampliar</span></span></div>
+          <div class="pwa-frame">
+            <div class="telemetry-side">
+              <div class="mini-panel">
+                <div class="mini-title">Telemetria</div>
+                <div class="tele-row"><span>Bateria</span><strong><span id="pwaBattery">--</span>%</strong></div>
+                <div class="tele-row"><span>Temp.</span><strong><span id="pwaTemp">--</span>°C</strong></div>
+                <div class="tele-row"><span>Água</span><strong><span id="pwaWater">--</span>%</strong></div>
+                <div class="tele-row"><span>Ração</span><strong><span id="pwaFeed">--</span>%</strong></div>
+                <div class="tele-row"><span>RSSI</span><strong><span id="pwaRssi">--</span> dBm</strong></div>
+              </div>
+
+              <div class="mini-panel">
+                <div class="mini-title">Níveis de água</div>
+                <div class="bar-label"><span>Água</span><span id="pwaWaterLabel">--%</span></div>
+                <div class="bar"><div id="pwaWaterBar"></div></div>
+              </div>
+
+              <div class="mini-panel">
+                <div class="mini-title">Níveis de ração</div>
+                <div class="bar-label"><span>Ração</span><span id="pwaFeedLabel">--%</span></div>
+                <div class="bar green"><div id="pwaFeedBar"></div></div>
+              </div>
+            </div>
+
+            <div class="map-stage real-map-stage">
+              <div class="map-title">
+                <span>Smart Ranch Acre • SENAI HUB</span>
+                <span id="mapCoords">-9.944281, -67.871021</span>
+              </div>
+
+              <iframe
+                id="realMapFrame"
+                class="real-map-frame"
+                src="https://maps.google.com/maps?q=-9.944281,-67.871021&z=17&t=k&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade">
+              </iframe>
+
+              <div class="map-overlay-network">
+                <div class="remote-node real-remote">
+                  <div>
+                    <div class="node-icon">💧</div>
+                    <strong>NODE</strong>
+                  </div>
+                  <div class="node-label">Nó remoto do pasto</div>
+                </div>
+
+                <div class="gateway-node real-gateway">
+                  <div>
+                    <div class="node-icon">📡</div>
+                    <strong>GW</strong>
+                  </div>
+                  <div class="node-label">Gateway SENAI HUB</div>
+                </div>
+
+                <svg class="signal-svg real-signal" viewBox="0 0 1000 520" preserveAspectRatio="none">
+                  <path d="M 235 335 C 385 250, 570 210, 780 155" />
+                </svg>
+
+                <div class="map-callout">Mapa em tempo real<br>coordenadas do Firebase</div>
+              </div>
+
+              <a class="map-open" id="mapOpenInside" target="_blank" rel="noopener">Abrir no Google Maps</a>
+            </div>
+
+            <div class="signal-side">
+              <div class="mini-panel">
+                <div class="mini-title">Intensidade do sinal</div>
+                <div class="spark">
+                  <i style="height:22%"></i><i style="height:28%"></i><i style="height:36%"></i><i style="height:44%"></i><i style="height:52%"></i><i style="height:66%"></i><i style="height:78%"></i><i style="height:88%"></i>
+                </div>
+              </div>
+
+              <div class="mini-panel">
+                <div class="mini-title">Nós ativos</div>
+                <div class="status-big" style="color:#e0f2fe"><span id="activeNodes">1</span></div>
+                <div class="spark green">
+                  <i style="height:64%"></i><i style="height:55%"></i><i style="height:46%"></i><i style="height:70%"></i><i style="height:83%"></i><i style="height:59%"></i><i style="height:76%"></i>
+                </div>
+              </div>
+
+              <div class="mini-panel">
+                <div class="mini-title">Status do gateway</div>
+                <div class="status-big">✅ <span id="gatewayStatus">Online</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="location-card panel expandable">
+          <div class="title">Localização manual cadastrada <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip">Sem GPS</span><span class="expand-hint">🔍 Clique para ampliar</span></span></div>
+          <div class="info-grid">
+            <div class="info"><span>Nome do ponto</span><strong id="nome">--</strong></div>
+            <div class="info"><span>Fazenda / projeto</span><strong id="fazenda">--</strong></div>
+            <div class="info"><span>Setor / piquete</span><strong id="setor">--</strong></div>
+            <div class="info"><span>Tipo</span><strong id="tipo">--</strong></div>
+            <div class="info"><span>Latitude</span><strong id="latitude">--</strong></div>
+            <div class="info"><span>Longitude</span><strong id="longitude">--</strong></div>
+          </div>
+        </section>
+
+        <section class="card chart-box expandable">
+          <div class="title">Histórico rápido <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="chip">Água x Ração</span><span class="expand-hint">🔍 Clique para ampliar</span></span></div>
+          <canvas id="mainChart"></canvas>
+        </section>
+
+        <section class="panel expandable">
+          <div class="title">Telemetria recebida do Firebase <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Campo</th><th>Valor</th><th>Descrição</th></tr>
+              </thead>
+              <tbody id="dataTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <aside class="stack right">
+        <section class="card expandable">
+          <div class="title" style="margin-bottom:10px">Indicador de água <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="metric-row">
+            <div class="metric"><small>Água</small><strong id="sideWater">--</strong><span class="unit">%</span></div>
+            <div class="icon">💦</div>
+          </div>
+          <div class="help" id="waterStatus">Aguardando</div>
+        </section>
+
+        <section class="card expandable">
+          <div class="title" style="margin-bottom:10px">Indicador de ração <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="metric-row">
+            <div class="metric"><small>Ração</small><strong id="sideFeed">--</strong><span class="unit">%</span></div>
+            <div class="icon">🌾</div>
+          </div>
+          <div class="help" id="feedStatus">Aguardando</div>
+        </section>
+
+        <section class="card expandable">
+          <div class="title" style="margin-bottom:10px">Temperatura <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="metric-row">
+            <div class="metric"><small>Temperatura</small><strong id="temp">--</strong><span class="unit">°C</span></div>
+            <div class="icon">☀️</div>
+          </div>
+          <div class="help">Recebida no pacote LoRa</div>
+        </section>
+
+        <section class="card expandable">
+          <div class="title" style="margin-bottom:10px">Contador <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="metric-row">
+            <div class="metric"><small>Contador</small><strong id="counter">--</strong></div>
+            <div class="icon">🔢</div>
+          </div>
+          <div class="help">Pacotes recebidos</div>
+        </section>
+
+        <section class="card expandable">
+          <div class="title" style="margin-bottom:10px">SNR <span class="expand-hint">🔍 Clique para ampliar</span></div>
+          <div class="metric-row">
+            <div class="metric"><small>SNR</small><strong id="snr">--</strong></div>
+            <div class="icon">📈</div>
+          </div>
+          <div class="help">Qualidade da comunicação</div>
+        </section>
+      </aside>
+    </main>
+
+
+  <div class="expand-modal" id="expandModal">
+    <div class="expand-dialog">
+      <div class="expand-toolbar">
+        <h3 id="expandTitle">Visualização ampliada</h3>
+        <button class="expand-close" id="expandClose" type="button">Fechar ✕</button>
+      </div>
+      <div class="expand-content" id="expandContent"></div>
+    </div>
+  </div>
+
+    <footer>SENAI HUB • Smart Ranch Acre • IoT, LoRa, Firebase e Agropecuária de Precisão</footer>
+  </div>
+
+  <script>
+    const FIREBASE_BASE = "https://smart-ranch-acre-default-rtdb.firebaseio.com";
+    const NODE_ID = "NODE-01";
+    const FIREBASE_PATH = `${FIREBASE_BASE}/smart_ranch_acre/nodes/${NODE_ID}.json`;
+
+    const DEFAULT_LATITUDE = -9.944281;
+    const DEFAULT_LONGITUDE = -67.871021;
+    const DEFAULT_MAPS_URL = `https://www.google.com/maps?q=${DEFAULT_LATITUDE},${DEFAULT_LONGITUDE}`;
+
+    document.getElementById("firebaseLink").href = FIREBASE_PATH;
+    document.getElementById("mapsLink").href = DEFAULT_MAPS_URL;
+    document.getElementById("mapOpenInside").href = DEFAULT_MAPS_URL;
+
+    const chartLabels = [];
+    const aguaData = [];
+    const racaoData = [];
+    const maxPoints = 12;
+
+    const chart = new Chart(document.getElementById("mainChart"), {
+      type: "line",
+      data: {
+        labels: chartLabels,
+        datasets: [
+          {
+            label: "Água",
+            data: aguaData,
+            borderColor: "#67e8f9",
+            backgroundColor: "rgba(103,232,249,.13)",
+            fill: true,
+            tension: .38,
+            borderWidth: 3,
+            pointRadius: 4
+          },
+          {
+            label: "Ração",
+            data: racaoData,
+            borderColor: "#bef264",
+            backgroundColor: "rgba(190,242,100,.08)",
+            fill: true,
+            tension: .38,
+            borderWidth: 3,
+            pointRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#e5f6ff" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.12)" } },
+          y: { min: 0, max: 100, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.12)" } }
+        }
+      }
+    });
+
+    function el(id){ return document.getElementById(id); }
+    function set(id,value){ const target = el(id); if(target) target.textContent = value; }
+    function clampPercent(v){ return Math.max(0, Math.min(100, Number(v || 0))); }
+
+    function statusText(value, type){
+      value = Number(value || 0);
+      if(type === "rssi"){
+        if(value > -70) return "Sinal excelente";
+        if(value > -90) return "Sinal funcional";
+        return "Sinal fraco";
+      }
+      if(type === "bateria"){
+        if(value < 30) return "Bateria baixa";
+        if(value < 50) return "Bateria em atenção";
+        return "Bateria adequada";
+      }
+      if(value < 20) return "Crítico";
+      if(value < 40) return "Atenção";
+      return "Normal";
+    }
+
+    function atualizarAlerta(data){
+      const agua = Number(data.agua || 0);
+      const racao = Number(data.racao || 0);
+      const bateria = Number(data.bateria || 0);
+      const box = el("alertBox");
+
+      if(agua < 20 || racao < 20 || bateria < 30){
+        box.className = "alert danger";
+        box.innerHTML = "Alerta crítico ativo<p>Verifique bebedouro, cocho ou bateria do nó de campo.</p>";
+      } else if(agua < 40 || racao < 40 || bateria < 50){
+        box.className = "alert warn";
+        box.innerHTML = "Atenção operacional<p>Existe algum indicador em faixa de atenção.</p>";
+      } else {
+        box.className = "alert";
+        box.innerHTML = "Sem alertas no momento<p>Bebedouro, cocho, bateria e comunicação dentro dos parâmetros.</p>";
+      }
+    }
+
+    function atualizarTabela(data){
+      const rows = [
+        ["nodeId", data.nodeId || NODE_ID, "Identificação do nó de campo"],
+        ["nome", data.nome || "--", "Nome manual do ponto"],
+        ["fazenda", data.fazenda || "--", "Propriedade rural ou projeto"],
+        ["setor", data.setor || "--", "Piquete, setor ou área"],
+        ["tipo", data.tipo || "--", "Tipo de ponto monitorado"],
+        ["latitude", data.latitude ?? "--", "Latitude cadastrada manualmente"],
+        ["longitude", data.longitude ?? "--", "Longitude cadastrada manualmente"],
+        ["agua", `${data.agua ?? "--"}%`, "Nível do bebedouro"],
+        ["racao", `${data.racao ?? "--"}%`, "Nível do cocho de ração"],
+        ["bateria", `${data.bateria ?? "--"}%`, "Carga do nó remoto"],
+        ["temperatura", `${data.temperatura ?? "--"} °C`, "Temperatura recebida"],
+        ["rssi", `${data.rssi ?? "--"} dBm`, "Força do sinal LoRa"],
+        ["snr", data.snr ?? "--", "Qualidade da comunicação"],
+        ["contador", data.contador ?? "--", "Contador de pacotes"],
+        ["gatewayIp", data.gatewayIp || "--", "IP local do Gateway"]
+      ];
+
+      el("dataTable").innerHTML = rows.map(r => `
+        <tr>
+          <td>${r[0]}</td>
+          <td>${r[1]}</td>
+          <td>${r[2]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function atualizarGrafico(data){
+      const time = new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+      chartLabels.push(time);
+      aguaData.push(Number(data.agua || 0));
+      racaoData.push(Number(data.racao || 0));
+
+      while(chartLabels.length > maxPoints) chartLabels.shift();
+      while(aguaData.length > maxPoints) aguaData.shift();
+      while(racaoData.length > maxPoints) racaoData.shift();
+
+      chart.update();
+    }
+
+    function atualizarTela(data){
+      set("fbStatus","Online");
+      el("fbStatus").style.color = "#6ee7b7";
+      const now = new Date().toLocaleTimeString("pt-BR");
+
+      set("topNode", data.nodeId || NODE_ID);
+      set("topIp", data.gatewayIp || "--");
+      set("topUpdate", now);
+      set("lastPacket", `Pacote ${data.contador ?? "--"} recebido às ${now}`);
+
+      set("livePercent", `${data.agua ?? "--"}%`);
+      set("waterLabel", `${data.agua ?? "--"}%`);
+      set("feedLabel", `${data.racao ?? "--"}%`);
+      el("waterBar").style.width = `${clampPercent(data.agua)}%`;
+      el("feedBar").style.width = `${clampPercent(data.racao)}%`;
+
+      set("pwaWater", data.agua ?? "--");
+      set("pwaFeed", data.racao ?? "--");
+      set("pwaBattery", data.bateria ?? "--");
+      set("pwaTemp", data.temperatura ?? "--");
+      set("pwaRssi", data.rssi ?? "--");
+      set("pwaWaterLabel", `${data.agua ?? "--"}%`);
+      set("pwaFeedLabel", `${data.racao ?? "--"}%`);
+      el("pwaWaterBar").style.width = `${clampPercent(data.agua)}%`;
+      el("pwaFeedBar").style.width = `${clampPercent(data.racao)}%`;
+
+      set("battery", data.bateria ?? "--");
+      set("rssi", data.rssi ?? "--");
+      set("temp", data.temperatura ?? "--");
+      set("counter", data.contador ?? "--");
+      set("snr", data.snr ?? "--");
+      set("sideWater", data.agua ?? "--");
+      set("sideFeed", data.racao ?? "--");
+
+      set("teleBattery", data.bateria ?? "--");
+      set("teleTemp", data.temperatura ?? "--");
+      set("teleRssi", data.rssi ?? "--");
+
+      set("waterStatus", statusText(data.agua,"agua"));
+      set("feedStatus", statusText(data.racao,"racao"));
+
+      set("nome", data.nome || "Bebedouro Pasto Norte");
+      set("fazenda", data.fazenda || "Smart Ranch Acre");
+      set("setor", data.setor || "Piquete 01");
+      set("tipo", data.tipo || "Bebedouro + Cocho");
+
+      const latMapa = data.latitude ?? DEFAULT_LATITUDE;
+      const longMapa = data.longitude ?? DEFAULT_LONGITUDE;
+
+      set("latitude", latMapa);
+      set("longitude", longMapa);
+      set("mapCoords", `${latMapa}, ${longMapa}`);
+
+      const mapUrl = `https://www.google.com/maps?q=${latMapa},${longMapa}`;
+      const mapEmbedUrl = `https://maps.google.com/maps?q=${latMapa},${longMapa}&z=17&t=k&output=embed`;
+      el("mapsLink").href = mapUrl;
+      el("mapOpenInside").href = mapUrl;
+      el("realMapFrame").src = mapEmbedUrl;
+
+      set("gatewayStatus", data.status === "offline" ? "Offline" : "Online");
+
+      atualizarAlerta(data);
+      atualizarTabela(data);
+      atualizarGrafico(data);
+    }
+
+    async function carregarDados(){
+      try{
+        const res = await fetch(FIREBASE_PATH + "?t=" + Date.now());
+        if(!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        if(!data){
+          set("fbStatus","Sem dados");
+          set("lastPacket","Aguardando NODE-01");
+          atualizarTela({
+            nodeId: NODE_ID,
+            nome: "Bebedouro Pasto Norte",
+            fazenda: "Smart Ranch Acre",
+            setor: "Piquete 01",
+            tipo: "Bebedouro + Cocho",
+            latitude: DEFAULT_LATITUDE,
+            longitude: DEFAULT_LONGITUDE,
+            agua: 82,
+            racao: 64,
+            bateria: 96,
+            temperatura: 28.7,
+            rssi: -67,
+            snr: 12,
+            contador: 0,
+            status: "online",
+            gatewayIp: "--"
+          });
+          return;
+        }
+
+        atualizarTela(data);
+      }catch(err){
+        set("fbStatus","Erro");
+        el("fbStatus").style.color = "#fca5a5";
+        set("lastPacket",err.message);
+        console.error(err);
+      }
+    }
+
+
+    const expandModal = el("expandModal");
+    const expandContent = el("expandContent");
+    const expandTitle = el("expandTitle");
+    const expandClose = el("expandClose");
+
+    function rebuildExpandedCharts(){
+      const expandedCanvas = expandContent.querySelector("#mainChart");
+      if(expandedCanvas){
+        new Chart(expandedCanvas, {
+          type: "line",
+          data: {
+            labels: [...chartLabels],
+            datasets: [
+              {
+                label: "Água",
+                data: [...aguaData],
+                borderColor: "#67e8f9",
+                backgroundColor: "rgba(103,232,249,.13)",
+                fill: true,
+                tension: .38,
+                borderWidth: 3,
+                pointRadius: 4
+              },
+              {
+                label: "Ração",
+                data: [...racaoData],
+                borderColor: "#bef264",
+                backgroundColor: "rgba(190,242,100,.08)",
+                fill: true,
+                tension: .38,
+                borderWidth: 3,
+                pointRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#e5f6ff" } } },
+            scales: {
+              x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.12)" } },
+              y: { min: 0, max: 100, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.12)" } }
+            }
+          }
+        });
+      }
+    }
+
+    function openExpandedCard(card){
+      const cloned = card.cloneNode(true);
+      cloned.classList.remove("expandable");
+      expandContent.innerHTML = "";
+      expandContent.appendChild(cloned);
+
+      const titleEl = cloned.querySelector(".title");
+      expandTitle.textContent = titleEl ? titleEl.textContent.replace("🔍 Clique para ampliar","").trim() : "Visualização ampliada";
+
+      rebuildExpandedCharts();
+      expandModal.classList.add("active");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeExpandedCard(){
+      expandModal.classList.remove("active");
+      expandContent.innerHTML = "";
+      document.body.style.overflow = "";
+    }
+
+    document.querySelectorAll(".expandable").forEach(card => {
+      card.addEventListener("click", (event) => {
+        const tag = event.target.tagName.toLowerCase();
+        if(["a","button","iframe","canvas"].includes(tag) || event.target.closest("a") || event.target.closest("button")){
+          return;
+        }
+        openExpandedCard(card);
+      });
+    });
+
+    expandClose.addEventListener("click", closeExpandedCard);
+    expandModal.addEventListener("click", (event) => {
+      if(event.target === expandModal){
+        closeExpandedCard();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if(event.key === "Escape" && expandModal.classList.contains("active")){
+        closeExpandedCard();
+      }
+    });
+
+
+    carregarDados();
+    setInterval(carregarDados,3000);
+  </script>
+</body>
+</html>
